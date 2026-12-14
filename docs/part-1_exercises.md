@@ -242,3 +242,48 @@ docker run -p 8080:8080 devopsdockeruh/simple-web-service server
 curl http://localhost:8080
 # curl: Ruft lokal über localhost:8080 den veröffentlichten Port des Webservers ab.
 ```
+
+## Exercise 1.11: Spring
+
+### Erklärung der Aufgabe
+In Exercise 1.11 soll das Java-Spring-Projekt (`spring-example-project`) aus dem Kurs-Repository anhand der Informationen in der `README.md` containerisiert werden. Aus der `README.md` ergeben sich Java 8, der Build über `./mvnw package` (erzeugt `./target/docker-example-1.1.3.jar`), der Startbefehl `java -jar ./target/docker-example-1.1.3.jar` sowie Port `8080`. Die Aufgabe gilt als erfüllt, wenn die App im Browser läuft und nach dem Drücken des Buttons `Success` erscheint.
+
+### Durchgeführte Schritte & Anpassungen
+* **Projekt isoliert geholt:** In `~/git/docker_devops/ex-1-11` wurde per Sparse-Checkout nur `spring-example-project` aus `https://github.com/docker-hy/material-applications.git` geladen.
+* **Java-8-Basis-Image gewechselt:** Da `openjdk:8` auf Docker Hub nicht gefunden wurde (`not found`), kam stattdessen `eclipse-temurin:8-jdk` zum Einsatz.
+* **Dockerfile korrekt erzeugt:** Um ein Ausführen der `Dockerfile`-Anweisungen in `zsh` zu vermeiden, wurde die Datei über `cat <<'EOF' > Dockerfile` geschrieben.
+* **Maven statt fehlendem Wrapper genutzt:** Da `.mvn/wrapper` im Ordner fehlte und `./mvnw package` abbrach, wurde `maven` im Container installiert und `mvn package` ausgeführt.
+* **Port 8080 freigegeben:** Der laufende Container `web-test` belegte Port `8080` und wurde vor dem Start von `spring-example` mit `docker stop web-test` gestoppt.
+* **Ergebnis geprüft:** Nach dem Start auf `http://localhost:8080` erschien nach dem Klick auf den Button `Success`.
+
+### Dockerfile
+
+```dockerfile
+FROM eclipse-temurin:8-jdk
+# FROM: Stellt ein Java-8-JDK als Basis-Image bereit, da openjdk:8 auf Docker Hub nicht verfügbar war.
+
+WORKDIR /usr/src/app
+# WORKDIR: Legt /usr/src/app als Arbeitsverzeichnis im Container fest.
+
+COPY . .
+# COPY: Kopiert Projektdateien und Quellcode in das Arbeitsverzeichnis.
+
+RUN apt-get update && apt-get install -y --no-install-recommends maven && rm -rf /var/lib/apt/lists/* && mvn package
+# RUN: Installiert Maven ohne Zusatzpakete, räumt apt-Caches auf und baut das JAR-Paket unter ./target/.
+
+EXPOSE 8080
+# EXPOSE: Dokumentiert Port 8080, auf dem die Spring-Anwendung lauscht.
+
+CMD ["java", "-jar", "./target/docker-example-1.1.3.jar"]
+# CMD: Startet die gebaute Spring-Boot-JAR-Datei beim Containerstart.
+```
+
+### Build, Port-Freigabe & Start
+
+```bash
+docker build . -t spring-example
+# docker build: Baut das Image "spring-example" aus dem aktuellen Verzeichnis.
+
+docker run -p 8080:8080 spring-example
+# docker run -p: Startet den Container und leitet Host-Port 8080 auf Container-Port 8080 weiter.
+```
