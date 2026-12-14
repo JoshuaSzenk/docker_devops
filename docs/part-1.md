@@ -4,6 +4,7 @@
 
 * [1. Definitions and basic concepts](#1-definitions-and-basic-concepts)
 * [2. Running and stopping containers](#2-running-and-stopping-containers)
+* [3. In-depth dive to images](#3-in-depth-dive-to-images)
 
 ---
 
@@ -76,3 +77,33 @@ Für alle Befehle lässt sich bei Containern ID oder Name und bei Images ebenfal
 | `docker kill looper` | Beendet `looper` sofort per `SIGKILL` ohne lange Wartezeit. |
 | `docker rm looper` | Löscht den gestoppten Container `looper`. |
 | `docker run -d --rm -it --name looper-it ubuntu sh -c 'while true; do date; sleep 1; done'` | Startet `looper-it` im Hintergrund und löscht den Container nach dem Beenden automatisch (`--rm`). |
+
+## 3. In-depth dive to images
+
+### Registries, Tags & Layers
+* Standardmäßig zieht Docker Images vom Docker Hub (`docker.io/library/<image>:<tag>`), alternativ auch von anderen Registries wie `quay.io` (ggf. mit explizitem Tag).
+* Mit `docker search` lassen sich Images auf dem Docker Hub finden und u. a. anhand von `OFFICIAL` (`[OK]`) oder `AUTOMATED` (`[OK]`) einschätzen.
+* Tags (`:18.04`, `:latest`, `:v2`) versionieren Images; `docker tag` setzt lokal zusätzliche Namen/Tags auf dasselbe Image, `docker images` listet lokale Images auf.
+* Images bestehen aus Layers, die parallel geladen werden und den Build-Cache nutzen.
+
+### Eigene Images bauen (`Dockerfile`)
+* Feste Basis-Versionen (z. B. `alpine:3.13`) verhindern unerwartete Breaking Changes und helfen beim Nachverfolgen von Sicherheitslücken.
+* Zentrale Anweisungen: `FROM` (Basis-Image), `WORKDIR` (Arbeitsverzeichnis), `COPY` (Dateien kopieren), `RUN` (Befehl beim Build ausführen, z. B. `chmod +x` oder `touch`), `CMD` (Standardbefehl beim Starten, überschreibbar bei `docker run`)
+* `docker cp`, `docker diff` (`A` = added, `D` = deleted, `C` = changed) und `docker commit` zeigen Container-Änderungen – im Alltag sind Änderungen im `Dockerfile` aber nachhaltiger und versionskontrollierbar.
+
+### Wichtige Befehle
+```bash
+docker search hello-world                      # Sucht auf dem Docker Hub
+docker pull quay.io/nordstrom/hello-world:2.0  # Lädt Image von anderer Registry mit Tag
+docker tag ubuntu:18.04 fav_distro:bionic      # Setzt lokal einen zusätzlichen Tag
+docker images                                  # Zeigt lokale Images inkl. Größe[cite: 8]
+
+chmod +x hello.sh && ./hello.sh              # Macht Skript ausführbar und testet es lokal
+docker build . -t hello-docker                 # Baut Image aus Dockerfile im aktuellen Ordner
+docker run hello-docker                        # Startet Container mit CMD aus Dockerfile
+docker run -it hello-docker sh                 # Überschreibt CMD mit interaktiver sh-Shell
+docker cp ./additional.txt <container>:/usr/src/app/  # Kopiert Datei in Container
+docker diff <container>                        # Zeigt Dateisystem-Änderungen (A/D/C)
+docker commit <container> hello-docker-additional     # Macht aus Container ein neues Image
+docker build . -t hello-docker:v2 && docker run hello-docker:v2 ls  # Baut v2 und prüft Dateien
+```

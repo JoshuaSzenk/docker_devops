@@ -97,3 +97,109 @@ Searching..
 </body>
 </html>
 ```
+
+## Exercise 1.5: Sizes of images
+
+### Aufgabe
+* `devopsdockeruh/simple-web-service:ubuntu` und `devopsdockeruh/simple-web-service:alpine` herunterladen und die Image-Größen vergleichen.
+* In den laufenden `alpine`-Container wechseln (`sh` statt `bash`) und prüfen, ob die Secret-Message-Funktion identisch arbeitet.
+
+### Befehle
+```bash
+docker pull devopsdockeruh/simple-web-service:ubuntu
+docker pull devopsdockeruh/simple-web-service:alpine
+docker images
+docker run -d --name simple-web-alpine devopsdockeruh/simple-web-service:alpine
+docker exec -it simple-web-alpine sh
+tail -f ./text.log
+exit
+```
+
+### Ergebnis / Beobachtung
+* Das `alpine`-Image ist deutlich kleiner als die `ubuntu`-Variante (`24.3MB` vs. `126MB` Disk Usage).
+* Alpine bringt `sh` statt `bash` mit; die Secret Message wird über `./text.log` wie gewohnt ausgegeben.
+
+## Exercise 1.6: Hello Docker Hub
+
+### Aufgabe
+* `devopsdockeruh/pull_exercise` interaktiv starten und auf Docker Hub die Dokumentation prüfen, um die erwartete Eingabe herauszufinden.
+* Den verwendeten Befehl, die Eingabe sowie die ausgegebene Secret Message dokumentieren.
+
+### Befehle & Eingabe
+```bash
+docker run -it devopsdockeruh/pull_exercise
+basics --> Passwort in Docker Hub gefunden 
+```
+
+### Ausgabe & Secret Message
+```text
+Give me the password: basics
+You found the correct password. Secret message is:
+"This is the secret message"
+```
+## Exercise 1.7: Two line Dockerfile
+
+**Aufgabenstellung:** Erstelle ein `Dockerfile` mit zwei Zeilen (`FROM` und `CMD`), das das Image `devopsdockeruh/simple-web-service:alpine` verwendet und den Webserver über das Argument `server` startet. Baue daraus das Image `web-server` und prüfe, dass es läuft.
+
+`devopsdockeruh/simple-web-service:alpine` verwendet ein `ENTRYPOINT` und erwartet beim Start das Argument `server`, um den Webserver hochzufahren. Mit `CMD server` im `Dockerfile` wird `server` als Standard-Argument gesetzt.
+
+```dockerfile
+FROM devopsdockeruh/simple-web-service:alpine
+# FROM: Legt das Basis-Image fest, auf dem das neue Image aufbaut.
+
+CMD server
+# CMD: Übergibt "server" als Standard-Argument an das ENTRYPOINT beim Containerstart.
+```
+
+```bash
+docker build . -t web-server
+# docker build: Baut das Image aus dem Dockerfile im aktuellen Ordner (".") und vergibt mit "-t" den Namen/Tag "web-server".
+
+docker run web-server
+# docker run: Erstellt und startet einen Container aus dem "web-server"-Image und zeigt die Ausgabe (HTTP auf :8080).
+```
+
+## Exercise 1.8: Image for script
+
+**Aufgabenstellung:**
+* Erstelle ein `Dockerfile` für ein neues Image, das auf `ubuntu:18.04` basiert.
+* Lege lokal eine Skriptdatei mit dem Inhalt `echo "Input website:"; read website; echo "Searching.."; sleep 1; curl http://$website;` an.
+* Kopiere die Datei ins Image und führe sie im Container über `CMD` aus.
+* Baue das Image mit dem Tag `curler`.
+* Starte das `curler`-Image mit den passenden Flags und gib `helsinki.fi` ein (Ausgabe wie in Exercise 1.4).
+* Dokumentiere sowohl das `Dockerfile` als auch den `docker run`-Befehl.
+
+Hinweis: Das Skript benötigt `curl` im Image, eine Shebang-Zeile (`#!/bin/sh`) für die Ausführung und `-it` bei `docker run` für die interaktive Eingabe (`read website`).
+
+```sh
+#!/bin/sh
+# #!/bin/sh: Shebang-Zeile, damit das Skript mit der Shell /bin/sh ausgeführt wird.
+
+echo "Input website:"; read website; echo "Searching.."; sleep 1; curl http://$website;
+# script.sh: Gibt die Aufforderung aus, liest die Domain in "website" ein, wartet 1 Sekunde und ruft http://$website per curl auf.
+```
+
+```dockerfile
+FROM ubuntu:18.04
+# FROM: Legt ubuntu:18.04 als Basis-Image fest.
+
+WORKDIR /usr/src/app
+# WORKDIR: Setzt /usr/src/app als Arbeitsverzeichnis im Image und legt es bei Bedarf an.
+
+COPY script.sh .
+# COPY: Kopiert die lokale Datei script.sh in das aktuelle Arbeitsverzeichnis des Images.
+
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# RUN: Aktualisiert die Paketlisten, installiert curl ohne Rückfrage (-y) und entfernt Paketlisten-Cache, um das Image klein zu halten.
+
+CMD ["./script.sh"]
+# CMD: Legt den Standardbefehl fest, der beim Containerstart script.sh ausführt.
+```
+
+```bash
+docker build . -t curler
+# docker build: Baut das Image aus dem Dockerfile im aktuellen Verzeichnis (".") und vergibt mit "-t" den Namen/Tag "curler".
+
+docker run -it curler
+# docker run -it: Startet einen Container aus "curler" interaktiv (-i) mit Pseudo-TTY (-t), damit "read website" Eingaben wie "helsinki.fi" entgegennehmen kann.
+```
