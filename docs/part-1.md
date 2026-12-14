@@ -1,5 +1,12 @@
 # Part 1 – Docker Basics
 
+## Inhaltsverzeichnis
+
+* [1. Definitions and basic concepts](#1-definitions-and-basic-concepts)
+* [2. Running and stopping containers](#2-running-and-stopping-containers)
+
+---
+
 ## 1. Definitions and basic concepts
 
 ### DevOps und Kursfokus
@@ -34,3 +41,37 @@ Mit `-d` startet ein Container *detached* im Hintergrund. Vor dem Löschen eines
 | `docker container exec <container>` | Executes a command inside the container | `docker exec` |
 
 Für alle Befehle lässt sich bei Containern ID oder Name und bei Images ebenfalls der Name/die ID verwenden; Kurzformen (*shorthands*) können ebenfalls genutzt werden.
+
+## 2. Running and stopping containers
+
+### Wichtige Flags beim Starten (`docker run`)
+* **`-t` (TTY):** Erstellt ein Pseudo-Terminal für den Container.
+* **`-i` (Interactive):** Leitet `STDIN` (deine Tastatureingaben) an den Container weiter – kombiniert meistens als **`-it`**.
+* **`-d` (Detached):** Startet den Container im Hintergrund.
+* **`--name <name>`:** Vergibt einen festen Namen, um den Container leichter anzusprechen.
+* **`--rm`:** Löscht den Container automatisch, sobald er beendet wird (verhindert Datenmüll; danach kein `docker start` mehr möglich).
+
+### Logs, Anhängen und Befehle im Container
+* **Logs verfolgen:** `docker logs -f <container>` zeigt laufende Ausgaben live an.
+* **Anhängen (`attach`):** `docker attach <container>` verbindet dich mit dem Hauptprozess (`STDOUT`). Mit `Ctrl + C` beendest du den Prozess (und stoppst den Container), außer du nutzt `--no-stdin` oder löst dich sauber mit `Ctrl + P` dann `Ctrl + Q`.
+* **Neuen Prozess starten (`exec`):** `docker exec -it <container> bash` öffnet eine zusätzliche Shell im laufenden Container, ohne den Hauptprozess zu stören.
+
+### Pausieren, Stoppen, Killen und Löschen
+* **`docker pause <container>` / `docker unpause <container>`:** Friert Prozesse temporär ein und setzt sie fort, ohne den Container zu stoppen.
+* **`docker stop <container>`:** Sendet erst `SIGTERM` und nach einer Wartezeit `SIGKILL`.
+* **`docker kill <container>`:** Beendet den Container sofort per `SIGKILL` (schneller, wenn ein Prozess auf `SIGTERM` nicht reagiert).
+* **`docker rm <container>`:** Löscht einen gestoppten Container (`docker rm --force` entspricht `kill` + `rm` in einem Schritt).
+
+### Befehlsübersicht
+```bash
+docker run -it ubuntu
+docker run -d -it --name looper ubuntu sh -c 'while true; do date; sleep 1; done'
+docker logs -f looper
+docker pause looper
+docker unpause looper
+docker attach --no-stdin looper
+docker exec -it looper bash
+docker kill looper
+docker rm looper
+docker run -d --rm -it --name looper-it ubuntu sh -c 'while true; do date; sleep 1; done'
+```
