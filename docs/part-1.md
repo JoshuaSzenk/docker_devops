@@ -5,6 +5,8 @@
 * [1. Definitions and basic concepts](#1-definitions-and-basic-concepts)
 * [2. Running and stopping containers](#2-running-and-stopping-containers)
 * [3. In-depth dive to images](#3-in-depth-dive-to-images)
+* [4. Defining start conditions for the container](#4-defining-start-conditions-for-the-container)
+
 
 ---
 
@@ -106,4 +108,50 @@ docker cp ./additional.txt <container>:/usr/src/app/  # Kopiert Datei in Contain
 docker diff <container>                        # Zeigt Dateisystem-Änderungen (A/D/C)
 docker commit <container> hello-docker-additional     # Macht aus Container ein neues Image
 docker build . -t hello-docker:v2 && docker run hello-docker:v2 ls  # Baut v2 und prüft Dateien
+```
+
+## 4. Defining start conditions for the container
+
+**Kurzfassung:** Statt Änderungen direkt ins `Dockerfile` zu raten, werden Befehle zuerst interaktiv im Container getestet, anschließend mit `WORKDIR`, `ENV`, `ENTRYPOINT` und `CMD` sauber ins Image gegossen und erzeugte Dateien bei Bedarf mit `docker diff` sowie `docker cp` aus dem Container geholt.
+
+### Kernkonzepte
+
+* **Interaktives Austesten vor dem Build:** Mit `docker run -it ubuntu:18.04` lassen sich Pakete (`curl`, `python`), Rechte (`chmod a+rx`) und Fehler direkt testen, bevor sie ins `Dockerfile` wandern.
+* **Umgebungsvariable & Arbeitsverzeichnis:** `ENV LC_ALL=C.UTF-8` speichert die Locale dauerhaft im Image (vermeidet Encoding-Warnungen), und `WORKDIR /mydir` legt das Arbeitsverzeichnis (z. B. für Downloads) fest.
+* **`ENTRYPOINT` vs. `CMD`:** `ENTRYPOINT` bestimmt das Hauptprogramm, das beim Start ausgeführt wird; `CMD` liefert Standard-Argumente dafür (und lässt sich bei `docker run` leicht überschreiben).
+* **Exec-Form vs. Shell-Form:** Die Exec-Form (`["prog", "arg"]`) führt den Befehl direkt aus, während die Shell-Form (`prog arg`) den Befehl über `/bin/sh -c` ausführt.
+* **Dateien aus dem Container holen:** Mit `docker container ls -a --last 3` Container prüfen, mit `docker diff <name>` Änderungen sehen und mit `docker cp "<name>:/pfad/datei" .` Dateien lokal kopieren (langfristig aber noch nicht die ideale Lösung, weil Daten sonst im Container liegen).
+
+```dockerfile
+FROM ubuntu:18.04
+# FROM: Basis-Image für den Container.
+
+WORKDIR /mydir
+# WORKDIR: Setzt /mydir als Arbeitsverzeichnis und Ziel für Downloads.
+
+RUN apt-get update && apt-get install -y curl python && curl -L [https://yt-dl.org/downloads/latest/youtube-dl](https://yt-dl.org/downloads/latest/youtube-dl) -o /usr/local/bin/youtube-dl && chmod a+rx /usr/local/bin/youtube-dl
+# RUN: Installiert Abhängigkeiten und youtube-dl samt Ausführungsrechten im Image.
+
+ENV LC_ALL=C.UTF-8
+# ENV: Setzt die Zeichenkodierung/Locale dauerhaft in der Container-Umgebung.
+
+ENTRYPOINT ["/usr/local/bin/youtube-dl"]
+# ENTRYPOINT: Legt youtube-dl als festes Hauptprogramm fest, an das Argumente aus CMD oder "docker run" angehängt werden.
+```
+
+```bash
+docker build -t youtube-dl .
+# docker build: Baut das Image mit dem Tag "youtube-dl" aus dem aktuellen Ordner.
+
+docker run youtube-dl [https://imgur.com/JY5tHqr](https://imgur.com/JY5tHqr)
+# docker run: Führt ENTRYPOINT mit der übergebenen URL als Argument aus.
+
+docker container ls -a --last 3
+# docker container ls -a --last 3: Zeigt die letzten 3 Container inklusive gestoppter Container an.
+
+docker diff determined_elion
+# docker diff: Zeigt hinzugefügte (A) und geänderte (C) Dateien im Container-Dateisystem.
+
+docker cp "determined_elion:/mydir/Imgur-JY5tHqr.mp4" .
+# docker cp: Kopiert die Datei aus dem Container in das aktuelle Verzeichnis auf dem Host.
 ```
