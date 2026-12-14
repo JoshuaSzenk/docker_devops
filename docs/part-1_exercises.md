@@ -203,3 +203,42 @@ docker build . -t curler
 docker run -it curler
 # docker run -it: Startet einen Container aus "curler" interaktiv (-i) mit Pseudo-TTY (-t), damit "read website" Eingaben wie "helsinki.fi" entgegennehmen kann.
 ```
+
+## Exercise 1.9: Volumes
+
+**Aufgabenstellung:**
+* Erstelle in dieser Aufgabe kein neues `Dockerfile`.
+* Das Image `devopsdockeruh/simple-web-service` schreibt ohne eigenes Kommando alle zwei Sekunden einen Zeitstempel nach `/usr/src/app/text.log`.
+* Starte den Container mit einem Bind Mount, sodass die Logs in deinem Dateisystem landen.
+* Dokumentiere den verwendeten Befehl.
+
+Der Container läuft im Vordergrund in einer Endlosschleife und schreibt dabei alle zwei Sekunden Zeitstempel sowie gelegentlich eine `Secret message` in `/usr/src/app/text.log`. Mit `Strg + C` (`Ctrl + C`) wird der Vordergrundprozess gestoppt; durch den Bind Mount (`-v`) bleibt `text.log` direkt im lokalen Ordner erhalten.
+
+```bash
+touch text.log
+# touch: Legt text.log lokal an, damit Docker die Datei gezielt als Bind Mount einhängt.
+
+docker run -v "$(pwd)/text.log:/usr/src/app/text.log" devopsdockeruh/simple-web-service
+# docker run -v: Bindet die lokale text.log nach /usr/src/app/text.log im Container ein und startet den Standardprozess ohne eigenes Kommando.
+
+cat text.log
+# cat: Zeigt die gespeicherten Zeitstempel und die Secret message aus der lokalen text.log an.
+```
+
+## Exercise 1.10: Ports open
+
+**Aufgabenstellung:**
+* Erstelle in dieser Aufgabe kein neues `Dockerfile`.
+* Das Image `devopsdockeruh/simple-web-service` startet mit dem Kommando `server` einen Webdienst auf Port `8080` (wie in Exercise 1.7).
+* Nutze das `-p`-Flag, um die Inhalte im Browser aufzurufen (Ausgabe etwa `{ message: "You connected to the following path: ...` ).
+* Dokumentiere die verwendeten Befehle.
+
+Mit `-p 8080:8080` wird Container-Port `8080` auf Port `8080` des Hosts gemappt, sodass im Browser unter `http://localhost:8080` die Antwort `{"message":"You connected to the following path: /","path":"/"}` erscheint.
+
+```bash
+docker run -p 8080:8080 devopsdockeruh/simple-web-service server
+# docker run -p: Startet den Webserver mit "server" und leitet Host-Port 8080 auf Container-Port 8080 weiter.
+
+curl http://localhost:8080
+# curl: Ruft lokal über localhost:8080 den veröffentlichten Port des Webservers ab.
+```
