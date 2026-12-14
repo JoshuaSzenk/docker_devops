@@ -4,9 +4,12 @@ Dieses Repository dokumentiert meine Bearbeitung der Schulung **DevOps with Dock
 
 * **Schulung (Start):** [DevOps with Docker – Part 1: Getting Started](https://jakousa.github.io/part-1/1-getting-started)
 
+
 ## Projektstruktur
 
-Wird im verlaufe der Schulung angepasst
+Wird im Laufe der Schulung angepasst:
+
+```text
 .
 ├── compose.yaml
 ├── .env.example
@@ -16,3 +19,4 @@ Wird im verlaufe der Schulung angepasst
 │   ├── part-2.md
 │   └── part-3.md
 └── README.md
+
