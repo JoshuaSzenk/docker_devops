@@ -63,15 +63,16 @@ Für alle Befehle lässt sich bei Containern ID oder Name und bei Images ebenfal
 * **`docker rm <container>`:** Löscht einen gestoppten Container (`docker rm --force` entspricht `kill` + `rm` in einem Schritt).
 
 ### Befehlsübersicht
-```bash
-docker run -it ubuntu
-docker run -d -it --name looper ubuntu sh -c 'while true; do date; sleep 1; done'
-docker logs -f looper
-docker pause looper
-docker unpause looper
-docker attach --no-stdin looper
-docker exec -it looper bash
-docker kill looper
-docker rm looper
-docker run -d --rm -it --name looper-it ubuntu sh -c 'while true; do date; sleep 1; done'
-```
+
+| Befehl | Was er macht |
+| :--- | :--- |
+| `docker run -it ubuntu` | Startet interaktiv einen Ubuntu-Container mit Terminal (`TTY` + `STDIN`) und öffnet eine Shell. |
+| `docker run -d -it --name looper ubuntu sh -c 'while true; do date; sleep 1; done'` | Startet im Hintergrund (`-d`) interaktiv (`-it`) den benannten Container `looper`, der jede Sekunde das Datum ausgibt. |
+| `docker logs -f looper` | Zeigt die Ausgaben (`STDOUT`) von `looper` live an und folgt neuen Zeilen (`-f`). |
+| `docker pause looper` | Friert die laufenden Prozesse in `looper` vorübergehend ein, ohne den Container zu beenden. |
+| `docker unpause looper` | Setzt die eingefrorenen Prozesse in `looper` wieder fort. |
+| `docker attach --no-stdin looper` | Hängt sich an den Hauptprozess von `looper`, ohne `STDIN` zu verbinden (schützt bei `Ctrl + C` vor ungewolltem Stoppen). |
+| `docker exec -it looper bash` | Startet eine zusätzliche Bash-Shell in `looper`, während der Hauptprozess weiterläuft. |
+| `docker kill looper` | Beendet `looper` sofort per `SIGKILL` ohne lange Wartezeit. |
+| `docker rm looper` | Löscht den gestoppten Container `looper`. |
+| `docker run -d --rm -it --name looper-it ubuntu sh -c 'while true; do date; sleep 1; done'` | Startet `looper-it` im Hintergrund und löscht den Container nach dem Beenden automatisch (`--rm`). |
