@@ -6,7 +6,7 @@
 * [2. Running and stopping containers](#2-running-and-stopping-containers)
 * [3. In-depth dive to images](#3-in-depth-dive-to-images)
 * [4. Defining start conditions for the container](#4-defining-start-conditions-for-the-container)
-
+* [5. Interacting with the container via volumes and ports](#5-interacting-with-the-container-via-volumes-and-ports)
 
 ---
 
@@ -154,4 +154,32 @@ docker diff determined_elion
 
 docker cp "determined_elion:/mydir/Imgur-JY5tHqr.mp4" .
 # docker cp: Kopiert die Datei aus dem Container in das aktuelle Verzeichnis auf dem Host.
+```
+
+## 5. Interacting with the container via volumes and ports
+
+**Kurzfassung:** Mit Volumes/Bind Mounts (`-v`) bleiben Daten aus Containern dauerhaft auf dem Host erhalten und lassen sich teilen; mit `EXPOSE` und `-p` werden Container-Ports für Verbindungen erreichbar gemacht[cite: 12, 13].
+
+### Kernkonzepte
+
+* **Bind Mounts (`-v`):** Verknüpft ein Verzeichnis oder eine Datei vom Host mit einem Pfad im Container, damit Dateien nach dem Stoppen des Containers nicht verloren gehen und Änderungen sofort sichtbar sind[cite: 12].
+* **Einzelne Datei einbinden:** Über `-v $(pwd)/material.md:/mydir/material.md` lässt sich gezielt eine Datei mounten (fehlt eine Ziel-Datei, entsteht ein Ordner)[cite: 12].
+* **`localhost` / `127.0.0.1`:** Zeigt immer auf das eigene Ziel – im Container auf den Container selbst, auf dem Host auf den eigenen Rechner[cite: 13].
+* **`EXPOSE` vs. `-p`:** `EXPOSE <port>` gibt im `Dockerfile` an, welchen Port die Anwendung nutzt; `-p <host-port>:<container-port>` veröffentlicht den Port wirklich nach außen (ohne Host-Port vergibt Docker einen freien Port, z. B. `-p 4567 app-in-port`, auch mit `/udp` möglich)[cite: 13].
+* **Port-Sicherheit:** `-p 3456:3000` öffnet den Port standardmäßig über `0.0.0.0`; `-p 127.0.0.1:3456:3000` erlaubt Zugriffe nur lokal von deinem eigenen Rechner[cite: 13].
+
+```dockerfile
+EXPOSE 8080
+# EXPOSE: Dokumentiert im Dockerfile, dass die Anwendung im Container auf Port 8080 lauscht[cite: 13].
+```
+
+```bash
+docker run -v "$(pwd):/mydir" youtube-dl [https://imgur.com/JY5tHqr](https://imgur.com/JY5tHqr)
+# docker run -v: Bindet das aktuelle Host-Verzeichnis als /mydir in den Container ein, damit Downloads auf dem Host bleiben[cite: 12].
+
+docker run -p 4567 app-in-port
+# docker run -p <container-port>: Veröffentlicht Container-Port 4567 und lässt Docker automatisch einen freien Host-Port wählen[cite: 13].
+
+docker run -p 127.0.0.1:3456:3000 app-in-port
+# docker run -p 127.0.0.1:...: Leitet Host-Port 3456 nur lokal (127.0.0.1) auf Container-Port 3000 weiter statt auf alle Schnittstellen (0.0.0.0)[cite: 13].
 ```
