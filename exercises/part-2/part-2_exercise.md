@@ -299,6 +299,8 @@ services:
 volumes:
   model-volume:
 
+```
+
 # Exercise 2.8 – Reverse Proxy mit Nginx (`frontend`, `backend`, `nginx`)
 
 ## Ziel & Architektur
@@ -332,3 +334,39 @@ cd ~/git/docker_devops/exercises/part-2/ex-2-8
 docker compose up -d --build
 docker compose ps
 curl -i -s http://localhost/api/ping
+```
+
+# Exercise 2.9: Persistent Database Storage with Bind Mount
+
+## Ziel der Aufgabe
+In Exercise 2.9 wird die PostgreSQL-Datenbank aus dem Compose-Setup über einen **Bind Mount** (`./database:/var/lib/postgresql/data`) an ein lokales Verzeichnis im Projektordner gebunden. Dadurch bleiben Datenbankdaten über `docker compose down` und `docker compose up -d` erhalten, gehen aber verloren, wenn der lokale `./database`-Ordner gelöscht wird.
+
+## Umsetzung in `docker-compose.yml`
+Im Verzeichnis `exercises/part-2/ex-2-9` wurde eine `docker-compose.yml` mit zwei Services angelegt:
+
+* `db`: Verwendet das Image `postgres:13.2-alpine`, setzt die Umgebungsvariablen (`POSTGRES_PASSWORD`, `POSTGRES_USER`, `POSTGRES_DB`) und bindet `/var/lib/postgresql/data` als `./database` auf dem Host ein.
+* `backend`: Baut den Service aus `../../part-1/ex-1-13/example-backend`, legt Port `8080:8080` offen, erhält die Verbindungsdaten zu `db` (`POSTGRES_HOST: db`) und wartet über `depends_on` auf `db`.
+
+```yaml
+services:
+  db:
+    image: postgres:13.2-alpine
+    restart: unless-stopped
+    volumes:
+      - ./database:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: example
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+
+  backend:
+    build: ../../part-1/ex-1-13/example-backend
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: example
+      POSTGRES_DATABASE: postgres
+    depends_on:
+      - db
