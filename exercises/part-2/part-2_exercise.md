@@ -3,7 +3,8 @@
 # Inhaltsverzeichnis – DevOps with Docker (Part 2)
 
 * [Exercise 2.1: Volumes in docker compose](#exercise-21-volumes-in-docker-compose)
-* [Exercise 2.2: Webservice with command and ports] (#webservices-with-command-and-ports)
+* [Exercise 2.2: Webservice with command and ports](#webservices-with-command-and-ports)
+* [Exercise 2.3: Project with compose](#exercise-23-project-with-compose)
 
 ---
 
@@ -80,4 +81,44 @@ simple-web-service-1  | [GIN-debug] Listening and serving HTTP on :8080
 
 ```json
 {"message":"You connected to the following path: /","path":"/"}
+```
+
+## Exercise 2.3: Project with compose
+
+### Aufgabe
+* Frontend (`example-frontend` aus `ex-1-12`) und Backend (`example-backend` aus `ex-1-13`) aus Teil 1 in einer einzigen `docker-compose.yml` zusammenfassen.
+* Sicherstellen, dass beide Services per `docker compose up` bauen und starten.
+
+### Befehle & Konfiguration
+```yaml
+services:
+  backend:
+    build: ../../part-1/ex-1-13/example-backend
+    ports:
+      - 8081:8080 # 8081 als Host-Port, da 8080 auf dem Host belegt ist
+
+  frontend:
+    build: ../../part-1/ex-1-12/example-frontend
+    ports:
+      - 5000:5000
+```
+
+```bash
+mkdir -p exercises/part-2/ex-2-3 && cd exercises/part-2/ex-2-3
+docker compose up
+# Nach dem Testen mit Ctrl + C stoppen:
+docker compose down
+```
+
+### Konsolenausgabe
+```text
+[+] up 5/5
+ ✔ Image ex-2-3-backend                Built
+ ✔ Image ex-2-3-frontend               Built
+ ✔ Network ex-2-3_default              Created
+ ✔ Container ex-2-3-frontend-1         Created
+ ✔ Container ex-2-3-backend-1          Created
+Attaching to backend-1, frontend-1
+backend-1   | [GIN-debug] Listening and serving HTTP on :8080
+frontend-1  | INFO  Accepting connections at http://localhost:5000
 ```

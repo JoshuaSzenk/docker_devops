@@ -1,0 +1,10 @@
+services:
+  backend:
+    build: ../../part-1/ex-1-13/example-backend
+    ports:
+      - 8080:8080
+
+  frontend:
+    build: ../../part-1/ex-1-12/example-frontend
+    ports:
+      - 5000:5000
