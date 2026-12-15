@@ -183,3 +183,10 @@ docker run -p 4567 app-in-port
 docker run -p 127.0.0.1:3456:3000 app-in-port
 # docker run -p 127.0.0.1:...: Leitet Host-Port 3456 nur lokal (127.0.0.1) auf Container-Port 3000 weiter statt auf alle Schnittstellen (0.0.0.0).
 ```
+
+## Kurzzusammenfassung: Part 1
+
+* **Images & Container:** Images sind unveränderliche Layer-Vorlagen (`docker build`), Container sind laufende oder gestoppte Instanzen davon (`docker run`).
+* **Steuerung & Logs:** `-it` (interaktiv + Terminal), `-d` (Hintergrund), `--rm` (automatisch löschen nach Ende); `docker logs -f` für Logs, `docker exec -it ... bash` für eine zusätzliche Shell, `docker stop` / `docker kill` / `docker rm` zum Beenden und Aufräumen.
+* **Eigene Images (`Dockerfile`):** Erst interaktiv testen, dann reproduzierbar mit `FROM`, `WORKDIR`, `COPY`, `RUN`, `ENV`, `ENTRYPOINT` und `CMD` bauen; feste Tags statt `latest` verwenden.
+* **Volumes & Ports:** Bind Mounts (`-v`) sichern und teilen Dateien auf dem Host; `EXPOSE` dokumentiert Ports, `-p` veröffentlicht sie (mit `127.0.0.1:...` nur lokal erreichbar).
