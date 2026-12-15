@@ -1,0 +1,83 @@
+## Exercises
+
+# Inhaltsverzeichnis – DevOps with Docker (Part 2)
+
+* [Exercise 2.1: Volumes in docker compose](#exercise-21-volumes-in-docker-compose)
+* [Exercise 2.2: Webservice with command and ports] (#webservices-with-command-and-ports)
+
+---
+
+## Exercise 2.1: Volumes in docker compose
+
+### Aufgabe
+* Eine `docker-compose.yml` für `devopsdockeruh/simple-web-service` erstellen, die Logs per Bind Mount aus `/usr/src/app/text.log` ins lokale Dateisystem schreibt.
+* Sicherstellen, dass `docker-compose up` (bzw. `docker compose up`) direkt funktioniert, wenn die Log-Datei existiert.
+
+### Befehle & Konfiguration
+```yaml
+services:
+  simple-web-service:
+    image: devopsdockeruh/simple-web-service
+    volumes:
+      - ./text.log:/usr/src/app/text.log
+```
+
+```bash
+mkdir -p exercises/part-2/ex-2-1 && cd exercises/part-2/ex-2-1
+touch text.log
+docker compose up
+# Nach dem Testen mit Ctrl + C stoppen:
+docker compose down
+```
+
+### Konsolenausgabe
+```text
+[+] up 3/3
+ ✔ Network ex-2-1_default              Created                                                                   0.0s
+ ✔ Container ex-2-1-simple-web-service-1  Created                                                                   0.0s
+Attaching to simple-web-service-1
+simple-web-service-1  | Starting log output
+simple-web-service-1  | Wrote text to /usr/src/app/text.log
+simple-web-service-1  | Wrote text to /usr/src/app/text.log
+```
+
+In `text.log` erscheinen fortlaufend UTC-Zeitstempel sowie die `Secret message` (`You can find the source code here: https://github.com/docker-hy`).
+
+
+## Exercise 2.2: Webservice with command and ports
+
+### Aufgabe
+* Eine `docker-compose.yml` für `devopsdockeruh/simple-web-service` erstellen, die den Webservice mit `command: server` und Port-Mapping startet.
+* Sicherstellen, dass der Dienst im Browser erreichbar ist und per `docker compose up` funktioniert.
+
+### Befehle & Konfiguration
+```yaml
+services:
+  simple-web-service:
+    image: devopsdockeruh/simple-web-service
+    command: server
+    ports:
+      - 8081:8080 # 8081 als Host-Port, weil 8080 auf dem Host bereits belegt war
+```
+
+```bash
+mkdir -p exercises/part-2/ex-2-2 && cd exercises/part-2/ex-2-2
+docker compose up
+# Nach dem Testen im Browser (http://localhost:8081) mit Ctrl + C stoppen:
+docker compose down
+```
+
+### Konsolenausgabe & Browser-Antwort
+```text
+[+] up 3/3
+ ✔ Network ex-2-2_default              Created                                                                   0.0s
+ ✔ Container ex-2-2-simple-web-service-1  Created                                                                   0.0s
+ ! simple-web-service                  The requested image's platform ...                                        0.0s
+Attaching to simple-web-service-1
+simple-web-service-1  | [GIN-debug] [WARNING] Running in "release" mode. Switch to "debug" mode in order to save output.
+simple-web-service-1  | [GIN-debug] Listening and serving HTTP on :8080
+```
+
+```json
+{"message":"You connected to the following path: /","path":"/"}
+```
