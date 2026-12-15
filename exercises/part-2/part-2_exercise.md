@@ -298,3 +298,37 @@ services:
 
 volumes:
   model-volume:
+
+# Exercise 2.8 – Reverse Proxy mit Nginx (`frontend`, `backend`, `nginx`)
+
+## Ziel & Architektur
+In Exercise 2.8 läuft das mehrteilige Setup aus **Frontend**, **Backend** und **Nginx** über Docker Compose hinter einem Reverse Proxy auf Port **80**:
+- `/` leitet an den `frontend`-Container auf Port `3000` weiter.
+- `/api/` leitet an den `backend`-Container auf Port `5000` weiter.
+
+---
+
+## Wichtige Anpassungen & Fixes auf Apple Silicon
+
+1. **Nginx-Konfiguration (`nginx.conf`)**
+   - Nginx auf Port `80` lauschen lassen und Requests für `/` auf `http://frontend:3000/` sowie `/api/` auf `http://backend:5000/` proxen.
+   - Auf sauber abgeschlossene Zeilen mit einfachem `;` achten (kein escaped `\;`).
+
+2. **Frontend (`frontend/Dockerfile`)**
+   - Nutzt `node:12.16.2` für den Build (`npm ci && npm run build`).
+   - Installiert `serve@13.0.2` statt einer neueren Version, um `ERR_REQUIRE_ESM` unter Node 12 zu vermeiden, und startet den Server auf Port `3000`.
+
+3. **Backend (`backend/Dockerfile` & `backend/app.py`)**
+   - Nutzt `python:3.6.7-slim` mit `archive.debian.org` (Stretch) und `Acquire::Check-Valid-Until "false"` sowie `--allow-unauthenticated` für `apt-get`, damit veraltete Stretch-Repositories sauber installiert werden können.
+   - Pinnt TensorFlow und TensorFlow-Estimator auf `1.14.0` für die Python-3.6-Kompatibilität.
+   - Legt `./model` an und passt `backend/app.py` so an, dass Flask auch ohne vorab geladenes Modell startet (statt dauerhaft in der Warteschleife zu blockieren).
+
+---
+
+## Starten & Überprüfen
+
+```bash
+cd ~/git/docker_devops/exercises/part-2/ex-2-8
+docker compose up -d --build
+docker compose ps
+curl -i -s http://localhost/api/ping
