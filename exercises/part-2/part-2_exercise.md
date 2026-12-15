@@ -376,7 +376,7 @@ services:
       POSTGRES_DATABASE: postgres
     depends_on:
       - db
-
+```
 # Exercise 2.10: Reverse Proxy with Nginx, Frontend, and Backend
 
 ## Ziel der Aufgabe
