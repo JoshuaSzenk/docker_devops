@@ -1,4 +1,4 @@
-## Exercise 1.1: Getting started
+# Exercises
 
 # Inhaltsverzeichnis – DevOps with Docker (Part 1)
 
