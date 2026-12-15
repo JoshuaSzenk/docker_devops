@@ -1,4 +1,4 @@
-## Exercise 1.1: Getting started
+## Exercises
 
 # Inhaltsverzeichnis – DevOps with Docker (Part 1)
 
@@ -19,6 +19,8 @@
 * [Exercise 1.15: Homework](#exercise-115-homework)
 
 ---
+
+## Exercise 1.1: Getting started
 
 ### Aufgabe
 * Drei Container aus einem Image starten, das sich nicht sofort selbst beendet (z. B. `nginx`), im Detached-Modus (`-d`).
