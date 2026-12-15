@@ -126,3 +126,62 @@ curl world.colasloth.com
 docker compose down
 ```
 
+## 3. Volumes in action
+
+### Überblick & Setup
+* Aufbau eines multi-Service-Stacks mit **Redmine**, **PostgreSQL** (`db`) und **Adminer** über Docker Compose.
+* `restart: unless-stopped` hält den Container am Laufen, startet ihn nach einem manuellen Stopp aber nicht automatisch nach einem Reboot neu (im Gegensatz zu `restart: always`).
+* Docker Compose verwendet standardmäßig den Ordnernamen als Präfix für Container- und Volume-Namen (überschreibbar über `COMPOSE_PROJECT_NAME`).
+* Anonyme Volumes lassen sich mit `docker volume prune` bereinigen; benannte Volumes (wie `database` und `files`) sind im Top-Level-`volumes:`-Block explizit definiert und besser verwaltbar.
+* `depends_on: db` sorgt nur dafür, dass `db` vor `redmine` gestartet wird – nicht, dass die Datenbank bereits voll einsatzbereit ist.
+* Interaktion mit Postgres ist alternativ auch direkt über `psql` im Container sowie Backups über `pg_dump` möglich; Adminer erreicht die Datenbank über das gemeinsame Docker-Netzwerk unter `http://localhost:8083`.[cite: 11, 12, 13, 14]
+
+### Befehle & Checks
+```bash
+docker compose up
+docker compose down
+docker container inspect db_redmine | grep -A 5 Mounts
+docker volume ls
+docker volume prune
+docker container exec -it db_redmine psql -U postgres
+docker container exec db_redmine pg_dump -U postgres > redmine.dump
+```
+
+### Beispiel-Compose-Konfiguration
+```yaml
+version: "3.5"
+
+services:
+  db:
+    image: postgres:13.2-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: example
+    container_name: db_redmine
+    volumes:
+      - database:/var/lib/postgresql/data
+
+  redmine:
+    image: redmine:4.1-alpine
+    environment:
+      - REDMINE_DB_POSTGRES=db
+      - REDMINE_DB_PASSWORD=example
+    ports:
+      - 9999:3000
+    volumes:
+      - files:/usr/src/redmine/files
+    depends_on:
+      - db
+
+  adminer:
+    image: adminer:4
+    restart: always
+    environment:
+      - ADMINER_DESIGN=galkaev
+    ports:
+      - 8083:8080
+
+volumes:
+  database:
+  files:
+```
