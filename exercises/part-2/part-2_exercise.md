@@ -203,3 +203,98 @@ Container load-balancer Running (0.0.0.0:80->80/tcp)
 Container ex-2-5-compute-1 .. ex-2-5-compute-10 Running (3000/tcp)
 Test unter http://localhost:3000 bestanden (Responses-Balken erfolgreich gefüllt)
 ```
+
+## Exercise 2.6: Database for Example Backend
+
+### Aufgabe & Ergebnis
+* PostgreSQL (`postgres:13.2-alpine`) per `docker-compose.yml` im Ordner `ex-2-6` mit dem Beispiel-Backend (`ex-1-13/example-backend`) verbunden (`POSTGRES_HOST=db`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DATABASE`, Port `8080:8080`, `restart: unless-stopped`).
+* Benanntes Volume `pgdata` auf `/var/lib/postgresql/data` gemountet, damit Nachrichten über `docker compose down` und `docker compose up -d` hinaus persistent bleiben.
+* `/ping` mit `pong` geprüft sowie Nachrichten per `POST /messages` (`{"body":"..."}`) gespeichert, abgerufen und nach einem Stack-Neustart verifiziert.
+* Stack zum Schluss sauber mit `docker compose down` beendet (Volume `pgdata` bleibt erhalten).
+
+### Befehle
+```bash
+mkdir -p ~/git/docker_devops/exercises/part-2/ex-2-6
+cd ~/git/docker_devops/exercises/part-2/ex-2-6
+
+cat << 'EOF' > docker-compose.yml
+services:
+  db:
+    image: postgres:13.2-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: example
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ../../part-1/ex-1-13/example-backend
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: example
+      POSTGRES_DATABASE: postgres
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
+EOF
+
+# Stack bauen, starten und Endpunkte / Persistenz testen
+docker compose up -d --build
+curl -s http://localhost:8080/ping
+curl -s -X POST -H "Content-Type: application/json" -d '{"body":"persistenz test"}' http://localhost:8080/messages
+curl -s http://localhost:8080/messages
+docker compose down
+docker compose up -d
+curl -s http://localhost:8080/messages
+
+# Laufende Container stoppen
+docker compose down
+```
+
+# Exercise 2.7 – Kurkkumopo
+
+## Ziel der Aufgabe
+Orchestrierung der drei Kurkkumopo-Services (`training`, `backend` und `frontend`) über Docker Compose mit einem gemeinsamen Volume für das trainierte Modell sowie `platform: linux/amd64` für den Betrieb auf Apple Silicon.
+
+## Architektur & Services
+* **training (`./training`)**: Lädt die Trainingsdaten (`cucumber.csv` / `moped.csv`), bereitet Bilder vor, trainiert das Modell und legt es unter `/src/model` ab.
+* **backend (`./backend`)**: Flask-Service auf Port `5000`, der das Modell aus `./model/model` (`/src/model`) lädt und Vorhersagen bereitstellt.
+* **frontend (`./frontend`)**: Baut die Web-Oberfläche und liefert sie auf Port `3000` aus.
+* **model-volume**: Named Volume (`model-volume:/src/model`), über das `training` und `backend` den Modellordner teilen.
+
+## `docker-compose.yml`
+```yaml
+services:
+  training:
+    build: ./training
+    platform: linux/amd64
+    volumes:
+      - model-volume:/src/model
+
+  backend:
+    build: ./backend
+    platform: linux/amd64
+    ports:
+      - "5000:5000"
+    volumes:
+      - model-volume:/src/model
+    depends_on:
+      - training
+
+  frontend:
+    build: ./frontend
+    platform: linux/amd64
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  model-volume:
