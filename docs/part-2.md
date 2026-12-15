@@ -1,15 +1,14 @@
 # Part 2 – Docker Compose
 
-**Kurzfassung:** Mit `docker-compose.yml` werden CLI-Optionen, Builds, Volumes, Ports und Umgebungsvariablen für Container-Services gebündelt und zentral gestartet.
-
 ## Inhaltsverzeichnis
 
 * [1. Migrating to docker compose](#1-migrating-to-docker-compose)
-* [2. Web services in docker-compose](#2-web-services-in-docker-compose)
 
 ---
 
 ## 1. Migrating to docker compose
+
+**Kurzfassung:** Mit `docker-compose.yml` werden CLI-Optionen, Builds, Volumes, Ports und Umgebungsvariablen für Container-Services gebündelt und zentral gestartet.
 
 ### Kernpunkte
 * **Wozu Docker Compose:** Bündelt CLI-Optionen in einer `docker-compose.yml` und vereinfacht das Verwalten und Starten von Services sowie Multi-Container-Setups.
@@ -22,8 +21,5 @@
   * `container_name`: Legt einen festen Containernamen fest (z. B. `youtube-dl`).
 * **Befehle:**
   * `docker-compose build` / `docker-compose push`: Baut und pusht definierte Services.
-  * `docker-compose run <service> <arg>`: Startet den Service einmalig und übergibt Argumente an den `ENTRYPOINT`[cite: 3, 4].
+  * `docker-compose run <service> <arg>`: Startet den Service einmalig und übergibt Argumente an den `ENTRYPOINT`.
 
-```yaml
-volumes:
-  - ./:/mydir
