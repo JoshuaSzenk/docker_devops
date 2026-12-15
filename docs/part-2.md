@@ -4,6 +4,7 @@
 
 * [1. Migrating to docker compose](#1-migrating-to-docker-compose)
 * [2. Docker networking](#2-docker-networking)
+* [3. Volumes in action](#3-volumes-in-action)
 
 ---
 
