@@ -1,0 +1,21 @@
+services:
+  backend:
+    build: ../../part-1/ex-1-13/example-backend
+    ports:
+      - 8080:8080
+    environment:
+      - REDIS_HOST=redis
+
+  frontend:
+    build: ../../part-1/ex-1-12/example-frontend
+    ports:
+      - 5000:5000
+
+  redis:
+    image: redis:alpine
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis-data:

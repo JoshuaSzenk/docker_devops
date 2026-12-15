@@ -3,7 +3,7 @@
 ## Inhaltsverzeichnis
 
 * [1. Migrating to docker compose](#1-migrating-to-docker-compose)
-* [2. Docker networking](#chapter-2-docker-networking)
+* [2. Docker networking](#2-docker-networking)
 
 ---
 
@@ -38,7 +38,7 @@ docker-compose up -d
 curl localhost:8000
 ```
 
-## Chapter 2: Docker networking 
+## 2. Docker networking 
 
 ### Docker networking
 * Container in einer gemeinsamen `docker-compose.yml` werden automatisch in ein gemeinsames Netzwerk mit internem DNS gestellt und können sich über ihren Service-/Containernamen erreichen (z. B. `webapp-helper:3000`)[cite: 13].

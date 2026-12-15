@@ -3,8 +3,9 @@
 # Inhaltsverzeichnis – DevOps with Docker (Part 2)
 
 * [Exercise 2.1: Volumes in docker compose](#exercise-21-volumes-in-docker-compose)
-* [Exercise 2.2: Webservice with command and ports](#webservices-with-command-and-ports)
+* [Exercise 2.2: Webservice with command and ports](#exercise-22-webservices-with-command-and-ports)
 * [Exercise 2.3: Project with compose](#exercise-23-project-with-compose)
+* [Exercise 2.4: Redis](#exercise-24-redis)
 
 ---
 
@@ -121,4 +122,49 @@ docker compose down
 Attaching to backend-1, frontend-1
 backend-1   | [GIN-debug] Listening and serving HTTP on :8080
 frontend-1  | INFO  Accepting connections at http://localhost:5000
+```
+
+## Exercise 2.4: Redis
+
+### Aufgabe & Ergebnis
+* Redis als Cache zum Backend hinzugefügt (`REDIS_HOST=redis`), ohne `ports:` für Redis nach außen freizugeben.
+* Persistentes Volume (`redis-data:/data`) und `restart: unless-stopped` für den `redis`-Service konfiguriert.
+* Nach dem Freigeben von Port `8080` (`docker stop 789`) und dem Start über `8080:8080` erschien im Frontend `Nice! The exercise is complete!`.
+
+### Konfiguration & Befehle
+```yaml
+services:
+  backend:
+    build: ../../part-1/ex-1-13/example-backend
+    ports:
+      - 8080:8080
+    environment:
+      - REDIS_HOST=redis
+
+  frontend:
+    build: ../../part-1/ex-1-12/example-frontend
+    ports:
+      - 5000:5000
+
+  redis:
+    image: redis:alpine
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+```
+
+```bash
+cd ~/git/docker_devops/exercises/part-2/ex-2-4
+docker stop 789
+docker compose up -d
+# Nach dem Testen aufräumen:
+docker compose down
+```
+
+### Ergebnis
+```text
+Exercise 2.4: Nice! The exercise is complete!
 ```
