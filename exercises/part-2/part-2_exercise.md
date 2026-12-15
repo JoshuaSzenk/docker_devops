@@ -6,6 +6,7 @@
 * [Exercise 2.2: Webservice with command and ports](#exercise-22-webservices-with-command-and-ports)
 * [Exercise 2.3: Project with compose](#exercise-23-project-with-compose)
 * [Exercise 2.4: Redis](#exercise-24-redis)
+* [Exercise 2.5: Scaling](#exercise-25-scaling)
 
 ---
 
@@ -167,4 +168,38 @@ docker compose down
 ### Ergebnis
 ```text
 Exercise 2.4: Nice! The exercise is complete!
+```
+
+## Exercise 2.5: Scaling
+
+### Aufgabe & Ergebnis
+* Projekt `scaling-exercise` aus `material-applications` nach `ex-2-5` geklont und mit Docker Compose gestartet (`load-balancer` auf Port `80`, `calculator` auf Port `3000`, `compute` mit `VIRTUAL_HOST=compute.localtest.me`).
+* Den `compute`-Service auf `10` Instanzen (`--scale compute=10`) skaliert.
+* Auf macOS `127.0.0.1 compute.localtest.me` in `/etc/hosts` ergänzt, damit der Load Balancer die Anfragen über `compute.localtest.me` auflösen konnte.
+* Test unter `http://localhost:3000` erfolgreich abgeschlossen (Responses-Balken vor Ablauf des Timers gefüllt).
+
+### Befehle
+```bash
+cd ~/git/docker_devops/exercises/part-2
+git clone [https://github.com/docker-hy/material-applications.git](https://github.com/docker-hy/material-applications.git) temp-scaling
+mv temp-scaling/scaling-exercise ./ex-2-5
+rm -rf temp-scaling
+cd ex-2-5
+
+# Stack starten & compute auf 10 Instanzen skalieren
+docker compose up -d --scale compute=10
+
+# Lokale DNS-Auflösung für compute.localtest.me auf macOS setzen
+echo "127.0.0.1 compute.localtest.me" | sudo tee -a /etc/hosts
+
+# Nach erfolgreichem Test aufräumen
+docker compose down
+```
+
+### Ergebnis
+```text
+Container calculator Running (0.0.0.0:3000->3000/tcp)
+Container load-balancer Running (0.0.0.0:80->80/tcp)
+Container ex-2-5-compute-1 .. ex-2-5-compute-10 Running (3000/tcp)
+Test unter http://localhost:3000 bestanden (Responses-Balken erfolgreich gefüllt)
 ```
