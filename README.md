@@ -10,13 +10,20 @@ Dieses Repository dokumentiert meine Bearbeitung der Schulung **DevOps with Dock
 Wird im Laufe der Schulung angepasst:
 
 ```text
-.
-├── compose.yaml
-├── .env.example
-├── .gitignore
+docker_devops/
 ├── docs/
 │   ├── part-1.md
-│   ├── part-2.md
-│   └── part-3.md
+│   └── part-2.md
+├── exercises/
+│   ├── part-1/
+│   │   ├── ex-1-7/
+│   │   ├── ex-1-8/
+│   │   ├── ex-1-9/
+│   │   ├── ex-1-11/
+│   │   ├── ex-1-12/
+│   │   ├── ex-1-13/
+│   │   ├── ex-1-15/
+│   │   └── part-1_exercises.md
+│   └── Part-2/
 └── README.md
 
