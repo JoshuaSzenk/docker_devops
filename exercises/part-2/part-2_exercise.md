@@ -7,8 +7,14 @@
 * [Exercise 2.3: Project with compose](#exercise-23-project-with-compose)
 * [Exercise 2.4: Redis](#exercise-24-redis)
 * [Exercise 2.5: Scaling](#exercise-25-scaling)
+* [Exercise 2.6: Database for Example Backend](#exercise-26-database-for-example-backend)
+* [Exercise 2.7 – Kurkkumopo](#exercise-27--kurkkumopo)
+* [Exercise 2.8 – Reverse Proxy mit Nginx (`frontend`, `backend`, `nginx`)](#exercise-28--reverse-proxy-mit-nginx-frontend-backend-nginx)
+* [Exercise 2.9: Persistent Database Storage with Bind Mount](#exercise-29-persistent-database-storage-with-bind-mount)
+* [Exercise 2.10: Reverse Proxy with Nginx, Frontend, and Backend](#exercise-210-reverse-proxy-with-nginx-frontend-and-backend)
 
 ---
+
 
 ## Exercise 2.1: Volumes in docker compose
 
@@ -370,3 +376,41 @@ services:
       POSTGRES_DATABASE: postgres
     depends_on:
       - db
+
+# Exercise 2.10: Reverse Proxy with Nginx, Frontend, and Backend
+
+## Ziel der Aufgabe
+In Exercise 2.10 werden React-Frontend, Flask-Backend und ein Nginx-Reverse-Proxy über Docker Compose zu einem gemeinsamen Setup verbunden. Nginx lauscht auf Port `80`, liefert das Frontend über `/` aus und leitet API-Anfragen unter `/api/` an den `backend`-Service weiter, während das Modell über ein Volume (`./model:/src/model`) bereitgestellt wird.
+
+## Umsetzung in `docker-compose.yml` und `nginx.conf`
+Im Verzeichnis `exercises/part-2/ex-2-10` wurden `docker-compose.yml` und `nginx.conf` angelegt und mit einem unter `./model/model` abgelegten Keras-Modell (`128x128x3` -> Sigmoid) verknüpft, da die externen Bild-URLs aus dem Trainings-Image nicht mehr verfügbar waren:
+
+* `frontend`: Baut den Service aus `./frontend` (`linux/amd64`) und stellt Port `3000` innerhalb des Compose-Netzwerks bereit.
+* `backend`: Baut den Service aus `./backend` (`linux/amd64`), stellt Port `5000` bereit und bindet `./model` als Volume nach `/src/model` ein, damit `./model/model` beim Start geladen werden kann.
+* `nginx`: Verwendet `nginx:alpine`, veröffentlicht Port `80:80`, bindet `./nginx.conf` schreibgeschützt nach `/etc/nginx/nginx.conf` ein und startet nach `frontend` sowie `backend`.
+
+```yaml
+services:
+  frontend:
+    build: ./frontend
+    platform: linux/amd64
+    expose:
+      - "3000"
+
+  backend:
+    build: ./backend
+    platform: linux/amd64
+    volumes:
+      - ./model:/src/model
+    expose:
+      - "5000"
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
