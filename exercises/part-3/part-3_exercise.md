@@ -231,3 +231,92 @@ docker image ls ex-backend-nonroot
 # Nachher:
 # ex-frontend-nonroot:latest -> DISK USAGE: 1.72GB | CONTENT SIZE: 383MB (ID: 871445e16890)
 # ex-backend-nonroot:latest  -> DISK USAGE: 1.3GB  | CONTENT SIZE: 335MB (ID: 08bccd905f11)
+```
+
+## Exercise 3.5: Alpine variants for Frontend and Backend
+
+### Aufgabe & Ergebnis
+* Vorher-Größen von `ex-frontend-nonroot:latest` (`1.72GB` Disk Usage / `383MB` Content Size) und `ex-backend-nonroot:latest` (`1.3GB` Disk Usage / `335MB` Content Size) dokumentiert.
+* Frontend-Dockerfile auf `node:16-alpine` und `adduser -D appuser` umgestellt; Backend-Dockerfile auf Multi-Stage-Build (`golang:1.16 AS builder` -> `alpine:3.13` mit `ca-certificates` und `adduser -D appuser`) umgebaut.
+* Nachher-Größen gemessen: `ex-frontend-nonroot:alpine` (`611MB` Disk Usage / `85.8MB` Content Size) und `ex-backend-nonroot:alpine` (`60.9MB` Disk Usage / `19.2MB` Content Size).
+* Beide Varianten als `joshuaszenk/ex-frontend:alpine` und `joshuaszenk/ex-backend:alpine` getaggt und auf Docker Hub gepusht.
+
+### Befehle & Ergebnis
+```bash
+docker image ls ex-frontend-nonroot
+docker image ls ex-backend-nonroot
+
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend/Dockerfile
+FROM node:16-alpine
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+
+RUN npm install && npm run build && npm install -g serve \
+    && npm cache clean --force \
+    && adduser -D appuser \
+    && chown -R appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 5000
+
+CMD ["serve", "-s", "-l", "5000", "build"]
+EOF
+
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend/Dockerfile
+FROM golang:1.16 AS builder
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN go build -o server
+
+FROM alpine:3.13
+
+WORKDIR /usr/src/app
+
+ENV REQUEST_ORIGIN=http://localhost:5000
+
+RUN apk add --no-cache ca-certificates \
+    && adduser -D appuser
+
+COPY --from=builder /usr/src/app/server ./server
+
+RUN chown -R appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["./server"]
+EOF
+
+docker build -t ex-frontend-nonroot:alpine ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend
+docker build -t ex-backend-nonroot:alpine ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend
+
+docker image ls ex-frontend-nonroot
+docker image ls ex-backend-nonroot
+
+docker image tag ex-frontend-nonroot:alpine joshuaszenk/ex-frontend:alpine
+docker image tag ex-backend-nonroot:alpine joshuaszenk/ex-backend:alpine
+
+docker image push joshuaszenk/ex-frontend:alpine
+docker image push joshuaszenk/ex-backend:alpine
+
+# Ergebnis:
+# Vorher (:latest):
+# ex-frontend-nonroot:latest -> DISK USAGE: 1.72GB | CONTENT SIZE: 383MB
+# ex-backend-nonroot:latest  -> DISK USAGE: 1.3GB  | CONTENT SIZE: 335MB
+#
+# Nachher (:alpine):
+# ex-frontend-nonroot:alpine -> DISK USAGE: 611MB  | CONTENT SIZE: 85.8MB (ID: 89c7446ef528)
+# ex-backend-nonroot:alpine  -> DISK USAGE: 60.9MB | CONTENT SIZE: 19.2MB (ID: 37c3f7340962)
+#
+# Push auf Docker Hub erfolgreich:
+# joshuaszenk/ex-frontend:alpine -> digest: sha256:89c7446ef528dfe7e5ef86c57a4c29e5569986e318ad880667695481a70278aa
+# joshuaszenk/ex-backend:alpine  -> digest: sha256:37c3f73409623d7220da6749a1032b6016906445203e3bdbc62ad437edef1c18
