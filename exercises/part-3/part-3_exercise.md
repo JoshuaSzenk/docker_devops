@@ -8,6 +8,7 @@
 * [Exercise 3.4: Image size optimization for Frontend and Backend](#exercise-34-image-size-optimization-for-frontend-and-backend)
 * [Exercise 3.5: Alpine variants for Frontend and Backend](#exercise-35-alpine-variants-for-frontend-and-backend)
 * [Exercise 3.6: Multi-stage builds for Frontend and Backend](#exercise-36-multi-stage-builds-for-frontend-and-backend)
+* [Exercise 3.7: Optimizing an existing Dockerfile](#exercise-37-optimizing-an-existing-dockerfile-ex-1-11)
 
 ---
 
@@ -389,3 +390,50 @@ docker image ls ex-backend-multistage
 # Ergebnis:
 # ex-frontend-multistage:latest -> DISK USAGE: 179MB  | CONTENT SIZE: 43.2MB (ID: 3970de3566e4)
 # ex-backend-multistage:latest  -> DISK USAGE: 25.2MB | CONTENT SIZE: 8.05MB (ID: 296761d1172f)
+```
+
+## Exercise 3.7: Optimizing an existing Dockerfile (`ex-1-11`)
+
+### Aufgabe & Ergebnis
+* Ausgangslage (`ex-1-11-before:latest`): `968MB` Disk Usage / `269MB` Content Size, baute Maven direkt im Image auf `eclipse-temurin:8-jdk` und lief als `root`.
+* Optimierung (`ex-1-11-after:latest`): Multi-Stage-Build mit `maven:3.8-eclipse-temurin-8` (`builder`) und schlankerem Laufzeit-Image `eclipse-temurin:8-jre` (da `-alpine` kein passendes Plattform-Manifest bot), inklusive Non-Root-User `appuser` (`useradd -r -s /bin/false appuser`).
+* Ergebnis: Reduktion auf `443MB` Disk Usage / `119MB` Content Size sowie Betrieb als Non-Root-User.
+
+### Befehle & Ergebnis
+```bash
+# Vorher (ex-1-11-before)
+cat ~/git/docker_devops/exercises/part-1/ex-1-11/Dockerfile
+docker build -t ex-1-11-before ~/git/docker_devops/exercises/part-1/ex-1-11
+docker image ls ex-1-11-before
+
+# Nachher (ex-1-11-after)
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-11/Dockerfile
+FROM maven:3.8-eclipse-temurin-8 AS builder
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN mvn -B package -DskipTests
+
+FROM eclipse-temurin:8-jre
+
+WORKDIR /usr/src/app
+
+RUN useradd -r -s /bin/false appuser
+
+COPY --from=builder --chown=appuser:appuser /usr/src/app/target/docker-example-1.1.3.jar ./docker-example-1.1.3.jar
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["java", "-jar", "./docker-example-1.1.3.jar"]
+EOF
+
+docker build -t ex-1-11-after ~/git/docker_devops/exercises/part-1/ex-1-11
+docker image ls ex-1-11-after
+
+# Ergebnis:
+# ex-1-11-before:latest -> DISK USAGE: 968MB | CONTENT SIZE: 269MB (ID: f803b7523bbb)
+# ex-1-11-after:latest  -> DISK USAGE: 443MB | CONTENT SIZE: 119MB (ID: 723ee825466b)
