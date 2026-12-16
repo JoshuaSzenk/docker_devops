@@ -12,6 +12,7 @@
 * [Exercise 2.8 – Reverse Proxy mit Nginx (`frontend`, `backend`, `nginx`)](#exercise-28--reverse-proxy-mit-nginx-frontend-backend-nginx)
 * [Exercise 2.9: Persistent Database Storage with Bind Mount](#exercise-29-persistent-database-storage-with-bind-mount)
 * [Exercise 2.10: Reverse Proxy with Nginx, Frontend, and Backend](#exercise-210-reverse-proxy-with-nginx-frontend-and-backend)
+* [Exercise 2.11: Containers in development](#exercise-211-containers-in-development)
 
 ---
 
@@ -414,3 +415,41 @@ services:
     depends_on:
       - frontend
       - backend
+```
+
+## Exercise 2.11: Containers in development
+
+### Ziel der Aufgabe
+In Exercise 2.11 wird ein kleines eigenes Entwicklungsprojekt (`ex-2-11`) mit einem Container aufgesetzt, bei dem das lokale Verzeichnis per Bind Mount (`./:/app`) eingebunden wird, damit Änderungen am Code ohne erneutes Bauen des Images direkt im Container wirksam sind.
+
+### Umsetzung in `app.py` und `docker-compose.yml`
+Im Verzeichnis `exercises/part-2/ex-2-11` wurden ein Python-Skript (`app.py`) mit ungepufferter Ausgabe (`flush=True`) und eine `docker-compose.yml` angelegt:
+
+* `dev-app`: Verwendet `python:3.11-slim`, setzt `/app` als `working_dir`, startet `python -u app.py` und bindet `./` als Volume nach `/app` ein.
+
+```python
+import time
+
+while True:
+    print("Dev-Container läuft – Version 1", flush=True)
+    time.sleep(5)
+```
+
+```yaml
+services:
+  dev-app:
+    image: python:3.11-slim
+    working_dir: /app
+    command: python -u app.py
+    volumes:
+      - ./:/app
+```
+
+### Starten, Testen & Beenden
+```bash
+cd ~/git/docker_devops/exercises/part-2/ex-2-11
+docker compose up -d
+docker compose logs -f
+# Mit Ctrl + C die Logs verlassen und danach sauber stoppen:
+docker compose down
+```
