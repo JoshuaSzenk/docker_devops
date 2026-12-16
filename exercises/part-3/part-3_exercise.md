@@ -5,6 +5,7 @@
 * [Exercise 3.1: A deployment pipeline to Heroku](#exercise-31-a-deployment-pipeline-to-heroku)
 * [Exercise 3.2: Building images inside of a container](#exercise-32-building-images-inside-of-a-container)
 * [Exercise 3.3: Non-root user for Frontend and Backend](#exercise-33-non-root-user-for-frontend-and-backend)
+* [Exercise 3.4: Image size optimization for Frontend and Backend](#exercise-34-image-size-optimization-for-frontend-and-backend)
 
 ---
 
@@ -161,3 +162,72 @@ docker run --rm --entrypoint id ex-backend-nonroot
 # uid=1001(appuser) gid=1001(appuser) groups=1001(appuser)
 # uid=1000(appuser) gid=1000(appuser) groups=1000(appuser)
 # Backend /ping -> pong | Frontend -> HTTP 200 (Accepting connections at http://localhost:5000)
+```
+
+## Exercise 3.4: Image size optimization for Frontend and Backend
+
+### Aufgabe & Ergebnis
+* Vorher-Größen von `ex-frontend-nonroot` (`2.07GB` Disk Usage / `474MB` Content Size) und `ex-backend-nonroot` (`1.38GB` Disk Usage / `347MB` Content Size) ermittelt.
+* In beiden `Dockerfiles` die Schritte mit `&&` gebündelt und Cache-Daten bereinigt (`npm cache clean --force` beim Frontend, `go clean -cache` beim Backend).
+* Beide Images neu gebaut und die Nachher-Größen verifiziert (`1.72GB` / `383MB` beim Frontend und `1.3GB` / `335MB` beim Backend).
+
+### Befehle & Ergebnis
+```bash
+docker image ls ex-frontend-nonroot
+docker image ls ex-backend-nonroot
+
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend/Dockerfile
+FROM node:16
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+
+RUN npm install && npm run build && npm install -g serve \
+    && npm cache clean --force \
+    && useradd -m appuser \
+    && chown -R appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 5000
+
+CMD ["serve", "-s", "-l", "5000", "build"]
+EOF
+
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend/Dockerfile
+FROM golang:1.16
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+ENV REQUEST_ORIGIN=http://localhost:5000
+
+RUN go build && go clean -cache \
+    && useradd -m appuser \
+    && chown -R appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["./server"]
+EOF
+
+docker build -t ex-frontend-nonroot ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend
+docker build -t ex-backend-nonroot ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend
+
+docker image ls ex-frontend-nonroot
+docker image ls ex-backend-nonroot
+
+# Ergebnis:
+# Vorher:
+# ex-frontend-nonroot:latest -> DISK USAGE: 2.07GB | CONTENT SIZE: 474MB
+# ex-backend-nonroot:latest  -> DISK USAGE: 1.38GB | CONTENT SIZE: 347MB
+#
+# Nachher:
+# ex-frontend-nonroot:latest -> DISK USAGE: 1.72GB | CONTENT SIZE: 383MB (ID: 871445e16890)
+# ex-backend-nonroot:latest  -> DISK USAGE: 1.3GB  | CONTENT SIZE: 335MB (ID: 08bccd905f11)
