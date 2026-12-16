@@ -3,6 +3,7 @@
 ## Inhaltsverzeichnis
 
 * [1. Deeper understanding of containers](#1-deeper-understanding-of-containers)
+* [2. Deplyoment pipelines](#2-deployment-pipelines)
 
 ---
 
@@ -25,3 +26,24 @@ Mit `docker image history --no-trunc ubuntu:18.04` lässt sich die Historie eine
 | command | explain | shorthand |
 | :--- | :--- | :--- |
 | `docker image history --no-trunc <image>` | Shows full layer history of an image without truncation | none |
+
+## 2. Deployment pipelines
+
+### Ziel und Ablauf einer Deployment-Pipeline
+Eine Deployment-Pipeline automatisiert den Weg von Code-Änderungen im GitHub-Repository bis zum laufenden Container auf einem Zielrechner (lokal, Raspberry Pi oder Cloud-VM wie Hetzner)[cite: 4]. Der Ablauf greift ineinander: GitHub Actions baut bei einem Push auf `master` ein neues Image und lädt es auf Docker Hub hoch, während **Watchtower** auf dem Zielrechner regelmäßig nach neuen Image-Versionen sucht und laufende Container automatisch aktualisiert.
+
+### GitHub Actions Workflow und Secrets
+Über einen Workflow in GitHub Actions (z. B. `docker/login-action` und `docker/build-push-action`) wird das Image beim Push auf `master` gebaut, getaggt und zu Docker Hub gepusht[cite: 4]. Damit der Workflow sich anmelden kann, müssen im GitHub-Repository unter *Settings → Secrets* die Zugangsdaten `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` (erstellt in Docker Hub unter *Account Settings → Security*) hinterlegt werden.
+
+### Automatisches Aktualisieren mit Watchtower
+Watchtower prüft in festen Abständen (über `WATCHTOWER_POLL_INTERVAL=60` alle 60 Sekunden) auf Änderungen der verwendeten Image-Tags (z. B. `latest` oder `ubuntu:18.04`) und zieht bei einem Update automatisch das neue Image[cite: 5]. Dafür erhält Watchtower über `/var/run/docker.sock:/var/run/docker.sock` Zugriff auf den Docker-Daemon und wird über `docker-compose.yml` mit `docker-compose up` gestartet.
+
+### Sicherheitshinweis und Stolpersteine
+Da Watchtower ohne weiteres Eingreifen gepushte Images herunterlädt und startet, hat jeder mit Zugriff auf das entsprechende Docker-Hub-Image potenziell Einfluss auf den Zielrechner[cite: 5]. Außerdem versucht Watchtower standardmäßig, **jeden** laufenden Container auf dem Host zu aktualisieren, sofern man das Verhalten nicht über die Dokumentation einschränkt.
+
+### Most used commands
+
+| command | explain | shorthand |
+| :--- | :--- | :--- |
+| `docker-compose up` | Starts services defined in `docker-compose.yml` | none |
+| `git push` | Pushes commits to remote and triggers GitHub Actions workflow | none |
