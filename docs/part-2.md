@@ -5,6 +5,7 @@
 * [1. Migrating to docker compose](#1-migrating-to-docker-compose)
 * [2. Docker networking](#2-docker-networking)
 * [3. Volumes in action](#3-volumes-in-action)
+* [4. Containers in development](#4-containers-in-development)
 
 ---
 
@@ -185,4 +186,42 @@ services:
 volumes:
   database:
   files:
+```
+
+## 4. Containers in development
+
+### Kernideen
+* Container helfen nicht nur in Produktion, sondern auch in Entwicklungsumgebungen gegen *„works on my machine“*-Probleme sowie Versions- und Datenbank-Konflikte.
+* Ziel ist ein möglichst einfaches Setup (idealerweise nur Docker + Editor), selbst wenn nicht die gesamte App containerisiert ist – z. B. eine Datenbank wie MongoDB 4.0.22 auf Port `5656` per `docker run -p 5656:27017 mongo:4.0.22`.
+* Bei Node.js-Projekten definieren `package.json` und `package-lock.json` die Abhängigkeiten (`npm install`), und `npm start` startet die App (im Beispiel `node-dev-env` mit `nodemon index.js`, das Dateiänderungen erkennt und automatisch neu startet).
+
+### Beispiel: `node-dev-env`
+* **Dockerfile**: Basiert auf `node:14`, setzt `/usr/src/app` als `WORKDIR`, kopiert `package*` und installiert Abhängigkeiten mit `npm install`.
+* **docker-compose.yml**: Baut den Service aus `.`, führt `npm start` aus, mappt `3000:3000`, bindet `./` nach `/usr/src/app` für Live-Änderungen ein und nutzt ein Named Volume `node_modules:/usr/src/app/node_modules`.
+* **Workflow**: Mit `docker compose up` (bzw. `--build` bei Bedarf) starten, unter `http://localhost:3000` testen und Code-Änderungen lokal vornehmen – `nodemon` lädt die App neu, sodass ein Browser-Reload das Ergebnis zeigt.
+
+```dockerfile
+FROM node:14
+
+WORKDIR /usr/src/app
+
+COPY package* ./
+
+RUN npm install
+```
+
+```yaml
+services:
+  node-dev-env:
+    build: .
+    command: npm start
+    ports:
+      - 3000:3000
+    volumes:
+      - ./:/usr/src/app
+      - node_modules:/usr/src/app/node_modules
+    container_name: node-dev-env
+
+volumes:
+  node_modules:
 ```
