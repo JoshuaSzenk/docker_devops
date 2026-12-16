@@ -6,6 +6,8 @@
 * [Exercise 3.2: Building images inside of a container](#exercise-32-building-images-inside-of-a-container)
 * [Exercise 3.3: Non-root user for Frontend and Backend](#exercise-33-non-root-user-for-frontend-and-backend)
 * [Exercise 3.4: Image size optimization for Frontend and Backend](#exercise-34-image-size-optimization-for-frontend-and-backend)
+* [Exercise 3.5: Alpine variants for Frontend and Backend](#exercise-35-alpine-variants-for-frontend-and-backend)
+* [Exercise 3.6: Multi-stage builds for Frontend and Backend](#exercise-36-multi-stage-builds-for-frontend-and-backend)
 
 ---
 
@@ -320,3 +322,70 @@ docker image push joshuaszenk/ex-backend:alpine
 # Push auf Docker Hub erfolgreich:
 # joshuaszenk/ex-frontend:alpine -> digest: sha256:89c7446ef528dfe7e5ef86c57a4c29e5569986e318ad880667695481a70278aa
 # joshuaszenk/ex-backend:alpine  -> digest: sha256:37c3f73409623d7220da6749a1032b6016906445203e3bdbc62ad437edef1c18
+```
+
+## Exercise 3.6: Multi-stage builds for Frontend and Backend
+
+### Aufgabe & Ergebnis
+* Frontend (`ex-frontend-multistage:latest`) als Multi-Stage-Build mit `node:16-alpine` umgesetzt: erste Stage baut `build`, zweite Stage übernimmt nur `./build` und `serve` als `appuser` (`179MB` Disk Usage / `43.2MB` Content Size).
+* Backend (`ex-backend-multistage:latest`) als Multi-Stage-Build umgesetzt: erste Stage baut das statische Binary (`CGO_ENABLED=0 GOOS=linux go build -o server .`), zweite Stage läuft auf `FROM scratch` (`25.2MB` Disk Usage / `8.05MB` Content Size, klar unter `25MB`).
+
+### Befehle & Ergebnis
+```bash
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend/Dockerfile
+FROM node:16-alpine AS builder
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+
+RUN npm install && npm run build && npm cache clean --force
+
+FROM node:16-alpine
+
+WORKDIR /usr/src/app
+
+RUN npm install -g serve && npm cache clean --force && adduser -D appuser
+
+COPY --from=builder --chown=appuser:appuser /usr/src/app/build ./build
+
+USER appuser
+
+EXPOSE 5000
+
+CMD ["serve", "-s", "-l", "5000", "build"]
+EOF
+
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend/Dockerfile
+FROM golang:1.16 AS builder
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN CGO_ENABLED=0 GOOS=linux go build -o server .
+
+FROM scratch
+
+WORKDIR /usr/src/app
+
+ENV REQUEST_ORIGIN=http://localhost:5000
+
+COPY --from=builder /usr/src/app/server ./server
+
+EXPOSE 8080
+
+CMD ["./server"]
+EOF
+
+docker build -t ex-frontend-multistage ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend
+docker build -t ex-backend-multistage ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend
+
+docker image ls ex-frontend-multistage
+docker image ls ex-backend-multistage
+
+# Ergebnis:
+# ex-frontend-multistage:latest -> DISK USAGE: 179MB  | CONTENT SIZE: 43.2MB (ID: 3970de3566e4)
+# ex-backend-multistage:latest  -> DISK USAGE: 25.2MB | CONTENT SIZE: 8.05MB (ID: 296761d1172f)
