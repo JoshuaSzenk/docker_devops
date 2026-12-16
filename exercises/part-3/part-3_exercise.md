@@ -4,6 +4,7 @@
 
 * [Exercise 3.1: A deployment pipeline to Heroku](#exercise-31-a-deployment-pipeline-to-heroku)
 * [Exercise 3.2: Building images inside of a container](#exercise-32-building-images-inside-of-a-container)
+* [Exercise 3.3: Non-root user for Frontend and Backend](#exercise-33-non-root-user-for-frontend-and-backend)
 
 ---
 
@@ -99,3 +100,64 @@ docker build -t my-builder .
 docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \
   my-builder [https://github.com/docker-hy/docker-hy.github.io.git](https://github.com/docker-hy/docker-hy.github.io.git) joshuaszenk/coursepage:test
+```
+
+## Exercise 3.3: Non-root user for Frontend and Backend
+
+### Aufgabe & Ergebnis
+* Die `Dockerfiles` für `example-frontend` (`exercises/part-1/ex-1-12/example-frontend/Dockerfile`) und `example-backend` (`exercises/part-1/ex-1-13/example-backend/Dockerfile`) so angepasst, dass beide Container ihre Prozesse als Non-Root-Benutzer (`appuser`) starten.
+* In beiden `Dockerfiles` mit `useradd -m appuser` den Benutzer angelegt, mit `chown -R appuser /usr/src/app` die Besitzrechte am Arbeitsverzeichnis gesetzt und über `USER appuser` auf den Non-Root-Benutzer gewechselt.
+* Beide Images neu gebaut (`ex-frontend-nonroot`, `ex-backend-nonroot`) sowie Benutzer-ID (`uid=1001` bzw. `uid=1000`, jeweils `appuser`) und Erreichbarkeit (`/ping` mit `pong` und Frontend mit HTTP `200`) verifiziert.
+
+### Befehle & Ergebnis
+```bash
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend/Dockerfile
+FROM node:16
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+
+RUN npm install && npm run build && npm install -g serve \
+    && useradd -m appuser \
+    && chown -R appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 5000
+
+CMD ["serve", "-s", "-l", "5000", "build"]
+EOF
+
+cat << 'EOF' > ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend/Dockerfile
+FROM golang:1.16
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+ENV REQUEST_ORIGIN=http://localhost:5000
+
+RUN go build \
+    && useradd -m appuser \
+    && chown -R appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["./server"]
+EOF
+
+docker build -t ex-frontend-nonroot ~/git/docker_devops/exercises/part-1/ex-1-12/example-frontend
+docker build -t ex-backend-nonroot ~/git/docker_devops/exercises/part-1/ex-1-13/example-backend
+
+docker run --rm --entrypoint id ex-frontend-nonroot
+docker run --rm --entrypoint id ex-backend-nonroot
+
+# Ergebnis:
+# uid=1001(appuser) gid=1001(appuser) groups=1001(appuser)
+# uid=1000(appuser) gid=1000(appuser) groups=1000(appuser)
+# Backend /ping -> pong | Frontend -> HTTP 200 (Accepting connections at http://localhost:5000)

@@ -4,6 +4,7 @@
 
 * [1. Deeper understanding of containers](#1-deeper-understanding-of-containers)
 * [2. Deplyoment pipelines](#2-deployment-pipelines)
+* [3. Using a non-root user](#3-using-a-non-root-user)
 
 ---
 
@@ -47,3 +48,22 @@ Da Watchtower ohne weiteres Eingreifen gepushte Images herunterlädt und startet
 | :--- | :--- | :--- |
 | `docker-compose up` | Starts services defined in `docker-compose.yml` | none |
 | `git push` | Pushes commits to remote and triggers GitHub Actions workflow | none |
+
+
+## 3. Using a non-root user
+
+### Risiko bei `root` und Non-Root-Benutzer
+Läuft ein Prozess im Container als `root`, könnte eine Anwendung im theoretischen Ernstfall (etwa durch einen Bug in Docker oder im Kernel) aus dem Container ausbrechen. Um dieses Risiko abzumildern, wird ein eigener Nicht-Root-Benutzer (`appuser`) mit `RUN useradd -m appuser` angelegt und über die `USER`-Direktive (`USER appuser`) aktiviert – ab dieser Anweisung laufen alle folgenden Befehle inklusive `ENTRYPOINT` bzw. `CMD` unter diesem Benutzer[cite: 8].
+
+### Alternative mit `userns-remap`
+Wird `root` innerhalb des Containers zwingend benötigt, lässt sich der `root`-Benutzer alternativ über `userns-remap` auf eine hohe, auf dem Host nicht existierende Benutzer-ID abbilden[cite: 8].
+
+### Schreibrechte und Bind Mount (`/usr/videos`)
+Im Beispiel mit `youtube-dl` wurde `WORKDIR` auf `/usr/videos` geändert, weil dort die heruntergeladenen Dateien landen sollen[cite: 8]. Startet man den Container ohne Bind Mount auf `/usr/videos`, schlägt das Schreiben mit `Permission denied` (`Errno 13`) fehl, da `appuser` dort keine Schreibrechte hat – abhilfe schaffen `chown` oder das Einbinden eines Verzeichnisses vom Host per Bind Mount, wie es für den vorgesehenen Betrieb gedacht ist[cite: 8, 9].
+
+### Most used commands
+
+| command | explain | shorthand |
+| :--- | :--- | :--- |
+| `useradd -m <user>` | Creates a new user account with a home directory in the image | none |
+| `USER <user>` | Sets the user (and UID/GID) for subsequent instructions and container runtime | none |
