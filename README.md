@@ -7,8 +7,6 @@ Dieses Repository dokumentiert meine Bearbeitung der Schulung **DevOps with Dock
 
 ## Projektstruktur
 
-Wird im Laufe der Schulung angepasst:
-
 ```text
 docker_devops/
 ├── docs/
@@ -41,6 +39,7 @@ docker_devops/
 │   └── part-3/
 │       ├── ex-3-1/
 │       ├── ex-3-2/
+│       ├── ex-3-8/
 │       └── part-3_exercise.md
 ├── .gitignore
 └── README.md
