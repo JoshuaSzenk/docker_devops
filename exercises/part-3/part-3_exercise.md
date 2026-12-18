@@ -9,6 +9,7 @@
 * [Exercise 3.5: Alpine variants for Frontend and Backend](#exercise-35-alpine-variants-for-frontend-and-backend)
 * [Exercise 3.6: Multi-stage builds for Frontend and Backend](#exercise-36-multi-stage-builds-for-frontend-and-backend)
 * [Exercise 3.7: Optimizing an existing Dockerfile](#exercise-37-optimizing-an-existing-dockerfile-ex-1-11)
+* [Exercise 3.8: Kubernetes](#exercise-38-kubernetes)
 
 ---
 
@@ -437,3 +438,15 @@ docker image ls ex-1-11-after
 # Ergebnis:
 # ex-1-11-before:latest -> DISK USAGE: 968MB | CONTENT SIZE: 269MB (ID: f803b7523bbb)
 # ex-1-11-after:latest  -> DISK USAGE: 443MB | CONTENT SIZE: 119MB (ID: 723ee825466b)
+```
+
+## Exercise 3.8: Kubernetes
+
+### Aufgabe & Ergebnis
+* Ziel: Architekturdiagramm eines Kubernetes-Clusters mit mindestens 3 Host-Maschinen, 2 Anwendungen (Blog und Game Server), `kubectl`-Deployment von deinem Rechner, eingehendem HTTP-Traffic aus dem Internet und mindestens 4 Glossar-Labels (`Cluster`, `Service`, `Pod`, `Container`, `Volume`).
+* Umsetzung: Minimalistisches draw.io-Diagramm mit Control Plane (`API Server`), zwei Worker-Nodes (`Service: blog` + `Pod: blog-pod` / `Container: blog-app`, `Service: game` + `Pod: game-pod` / `Container: game-server` + `Volume: Saves`) sowie externem `kubectl`- und `HTTP`-Fluss.
+* Ablage: Exportiert als PNG unter `exercises/part-3/ex-3-8/ex-3-8-kubernetes.png`.
+
+Hier ist das Ergebnis:
+
+![Exercise 3.8 Kubernetes Cluster](./ex-3-8/ex-3-8-kubernetes.png)
