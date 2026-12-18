@@ -449,4 +449,4 @@ docker image ls ex-1-11-after
 
 Hier ist das Ergebnis:
 
-![Exercise 3.8 Kubernetes Cluster](./ex-3-8/ex-3-8-kubernetes.png)
+![Exercise 3.8 Kubernetes Cluster](./ex-3-8/kubernetes.png)
