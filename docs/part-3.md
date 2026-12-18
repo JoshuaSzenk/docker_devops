@@ -5,6 +5,8 @@
 * [1. Deeper understanding of containers](#1-deeper-understanding-of-containers)
 * [2. Deplyoment pipelines](#2-deployment-pipelines)
 * [3. Using a non-root user](#3-using-a-non-root-user)
+* [4. Optimizing the image size](#4-optimizing-the-image-size)
+* [5. Multi-host environments](#5-multi-host-environments)
 
 ---
 
@@ -99,3 +101,15 @@ Je größer ein Image ist, desto größer ist auch die potenzielle Angriffsfläc
 | `docker build -t <img:tag> -f <file> .` | Builds an image using a specific Dockerfile (e.g. `Dockerfile.alpine`) | none |
 | `docker image tag <src> <dst>` | Tags an existing image under an additional repository/tag name | `docker tag` |
 | `docker image push <repo:tag>` | Uploads a tagged image to a registry such as Docker Hub | none |
+
+## 5. Multi-host environments
+
+### Wann Docker Compose nicht mehr reicht
+Sobald Anwendungen über mehrere Hosts hinweg automatisch deployt, skaliert und verwaltet werden müssen, reicht Docker Compose allein nicht mehr aus.
+
+### Werkzeuge für Multi-Host-Setups
+* **Docker swarm mode:** Direkt in Docker eingebaut (`docker swarm`), macht aus mehreren Docker-Hosts einen virtuellen Host und ist der leichteste Einstieg.
+* **Docker Swarm (separates Produkt):** Nicht mit *swarm mode* verwechseln; wurde Ende 2019 von Docker getrennt und an Mirantis verkauft. Nach anfänglichen Plänen zur Einstellung wird es ohne festes Enddatum weiterentwickelt.
+* **Kubernetes:** De-facto-Standard für große Multi-Host-Umgebungen mit starker Anpassbarkeit und großem Ökosystem, dafür aber steilerer Lernkurve.
+* **Wahl nach Größe:** Für kleine Projekte mit 2–3 Hosts lohnt sich Kubernetes oft weniger als in Clustern mit Hunderten Hosts.
+* **Einstieg & Betrieb:** Zum Ausprobieren eignen sich `k3s` (schlanke Distribution) und `k3d` (Kubernetes in Containern ohne Kreditlimits); produktiv laufen Cluster meist als Managed Service wie GKE oder Amazon EKS.
